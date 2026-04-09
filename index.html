@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Sistema Contábil Completo | Filtros | Moeda PT | Terceiros</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            background: #e9eef3;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .app-container {
+            display: flex;
+            height: 100vh;
+            width: 100%;
+        }
+
+        .sidebar {
+            width: 300px;
+            background: linear-gradient(180deg, #0a2e2a 0%, #0b3b34 100%);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 4px 0 20px rgba(0, 0, 0, 0.08);
+            overflow-y: auto;
+        }
+
+        .logo-area {
+            padding: 24px 20px;
+            border-bottom: 1px solid #2c5a4e;
+            margin-bottom: 16px;
+        }
+
+        .logo-area h2 {
+            font-weight: 600;
+            font-size: 1.4rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .tree-menu {
+            flex: 1;
+            padding: 0 12px 20px 12px;
+        }
+
+        .tree-item {
+            margin-bottom: 4px;
+        }
+
+        .tree-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: 0.2s;
+            font-weight: 500;
+            color: #e0f2e9;
+        }
+
+        .tree-header:hover {
+            background: #1e5546;
+        }
+
+        .tree-header i:first-child {
+            width: 24px;
+        }
+
+        .tree-children {
+            margin-left: 32px;
+            display: none;
+        }
+
+        .tree-children.open {
+            display: block;
+        }
+
+        .tree-child {
+            padding: 8px 12px;
+            margin: 4px 0;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .tree-child:hover {
+            background: #1e5546;
+        }
+
+        .tree-child.active {
+            background: #2c7a5e;
+            color: white;
+        }
+
+        .stats-side {
+            padding: 16px;
+            background: #0f2f2a;
+            border-radius: 20px;
+            margin: 16px;
+            font-size: 0.75rem;
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            padding: 20px 28px;
+            background: #f4f7fc;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .top-bar h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #0f3b34;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .equilibrium-badge {
+            background: white;
+            padding: 8px 20px;
+            border-radius: 60px;
+            font-weight: 600;
+            font-size: 0.8rem;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+        }
+
+        .content-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            gap: 20px;
+        }
+
+        .panel {
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel-header {
+            background: #f8fafc;
+            padding: 14px 20px;
+            border-bottom: 1px solid #e2edf0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .btn-excel {
+            background: #1e6f3f;
+            color: white;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 0.7rem;
+        }
+
+        .btn-secondary {
+            background: #e2e8f0;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 0.7rem;
+        }
+
+        .btn-primary {
+            background: #2c7a5e;
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .btn-danger {
+            background: #b91c1c;
+            color: white;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 0.7rem;
+        }
+
+        .table-wrapper {
+            overflow: auto;
+            padding: 16px;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.75rem;
+        }
+
+        .data-table th, .data-table td {
+            padding: 10px 8px;
+            text-align: left;
+            border-bottom: 1px solid #ecf3f9;
+        }
+
+        .data-table td.number-cell {
+            text-align: right;
+        }
+
+        .data-table th {
+            background: #f9fbfd;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .data-table th:hover {
+            background: #e2e8f0;
+        }
+
+        .filter-row input {
+            width: 100%;
+            padding: 5px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 0.7rem;
+        }
+
+        .badge-d {
+            background: #dbeafe;
+            color: #1e40af;
+            padding: 3px 8px;
+            border-radius: 30px;
+            display: inline-block;
+            width: 60px;
+            text-align: center;
+        }
+
+        .badge-c {
+            background: #fef3c7;
+            color: #b45309;
+            padding: 3px 8px;
+            border-radius: 30px;
+            display: inline-block;
+            width: 60px;
+            text-align: center;
+        }
+
+        .delete-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: #b91c1c;
+            font-size: 1rem;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+            padding: 12px 16px;
+            background: #fefce8;
+            border-bottom: 1px solid #e2edf0;
+        }
+
+        .form-row input, .form-row select {
+            padding: 6px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 20px;
+            font-size: 0.75rem;
+        }
+
+        .linhas-table {
+            width: 100%;
+            font-size: 0.7rem;
+        }
+
+        .linhas-table td {
+            padding: 6px;
+        }
+
+        .linhas-table td.number-cell input {
+            text-align: right;
+        }
+
+        .btn-remove-row {
+            background: #fee2e2;
+            border: none;
+            border-radius: 20px;
+            padding: 4px 8px;
+            cursor: pointer;
+        }
+
+        .warning-message {
+            padding: 8px 16px;
+            font-size: 0.7rem;
+        }
+
+        .footer-totals {
+            background: #f9fbfd;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            border-top: 1px solid #e9edf2;
+        }
+
+        .footer-totals span.number {
+            text-align: right;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div class="sidebar">
+        <div class="logo-area">
+            <h2><i class="fas fa-balance-scale"></i> Contab+</h2>
+            <p>Sistema de Partidas Dobradas</p>
+        </div>
+        <div class="tree-menu">
+            <div class="tree-item">
+                <div class="tree-header" onclick="toggleTree(this)"><i class="fas fa-folder-open"></i><span>Cadastros Base</span><i class="fas fa-chevron-down" style="margin-left:auto; font-size:0.7rem;"></i></div>
+                <div class="tree-children open">
+                    <div class="tree-child" data-area="diarios"><i class="fas fa-calendar-alt"></i> Diários</div>
+                    <div class="tree-child" data-area="planocontas"><i class="fas fa-chart-line"></i> Plano de Contas</div>
+                    <div class="tree-child" data-area="terceiros"><i class="fas fa-users"></i> Terceiros</div>
+                </div>
+            </div>
+            <div class="tree-item">
+                <div class="tree-header" onclick="toggleTree(this)"><i class="fas fa-folder-open"></i><span>Operações Contábeis</span><i class="fas fa-chevron-down" style="margin-left:auto; font-size:0.7rem;"></i></div>
+                <div class="tree-children open">
+                    <div class="tree-child active" data-area="lancamentos"><i class="fas fa-book"></i> Lançamentos</div>
+                    <div class="tree-child" data-area="carga"><i class="fas fa-file-excel"></i> Carga em Massa</div>
+                    <div class="tree-child" data-area="balancete"><i class="fas fa-chart-pie"></i> Balancete / Mapa</div>
+                </div>
+            </div>
+            <div class="tree-item">
+                <div class="tree-header" onclick="toggleTree(this)"><i class="fas fa-folder-open"></i><span>Manutenção</span><i class="fas fa-chevron-down" style="margin-left:auto; font-size:0.7rem;"></i></div>
+                <div class="tree-children">
+                    <div class="tree-child" data-area="backup"><i class="fas fa-database"></i> Backup / Restore</div>
+                </div>
+            </div>
+        </div>
+        <div class="stats-side">
+            <p><i class="fas fa-info-circle"></i> Status</p>
+            <div id="sidebarStatus"><i class="fas fa-check-circle"></i> Equilibrado</div>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="top-bar">
+            <h1 id="pageTitle"><i class="fas fa-book"></i> Lançamentos Contábeis</h1>
+            <div class="equilibrium-badge" id="equilibriumTop"><i class="fas fa-gavel"></i> Verificando...</div>
+        </div>
+        <div class="content-area" id="contentArea"></div>
+    </div>
+</div>
+
+<script>
+    // Formatação de moeda PT-BR: ponto milhar, vírgula decimal
+    function formatMoney(value) {
+        return value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function parseMoney(value) {
+        if (typeof value === 'number') return value;
+        if (!value) return 0;
+        let str = String(value).replace(/\./g, '').replace(',', '.');
+        let num = parseFloat(str);
+        return isNaN(num) ? 0 : num;
+    }
+
+    // Banco de dados
+    let db = {
+        partidas: [],
+        nextId: 1,
+        diarios: [{ id:1, codigo:"GERAL", nome:"Diário Geral", descricao:"Lançamentos padrão" }],
+        planoContas: [{ id:1, codigo:"1.1.01", nome:"Caixa", descricao:"Conta Caixa" }, { id:2, codigo:"4.1.01", nome:"Receita de Vendas", descricao:"Receita" }],
+        terceiros: [{ id:1, cpf:"111.111.111-11", nome:"Cliente ABC" }],
+        nextDiarioId: 2,
+        nextContaId: 3,
+        nextTerceiroId: 2
+    };
+
+    let linhasForm = [];
+    let partidasFiltradas = [];
+
+    function salvarDB() { localStorage.setItem('contabilidade_db_v3', JSON.stringify(db)); }
+    function carregarDB() { const saved = localStorage.getItem('contabilidade_db_v3'); if(saved) { try { const parsed = JSON.parse(saved); if(parsed.partidas) db = parsed; else db = { ...db, ...parsed }; } catch(e) {} } }
+    
+    function resetarDB() { if(confirm("⚠️ ATENÇÃO: Isso apagará TODOS os dados!")) { localStorage.removeItem('contabilidade_db_v3'); location.reload(); } }
+    function backupDB() { const dataStr = JSON.stringify(db, null, 2); const blob = new Blob([dataStr], {type: "application/json"}); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `contabilidade_backup_${new Date().toISOString().slice(0,19)}.json`; a.click(); URL.revokeObjectURL(url); }
+    function restoreDB(file) { const reader = new FileReader(); reader.onload = function(e) { try { const restored = JSON.parse(e.target.result); if(restored.partidas !== undefined) { db = restored; salvarDB(); alert("Restauração concluída!"); location.reload(); } else alert("Arquivo inválido!"); } catch(err) { alert("Erro ao restaurar"); } }; reader.readAsText(file); }
+
+    function obterNomeTerceiro(cpf) {
+        if (!cpf) return "";
+        const terc = db.terceiros.find(t => t.cpf === cpf);
+        return terc ? terc.nome : "";
+    }
+
+    function criarLinhaPadrao() { return { conta: "", valor: 0, tipo: "D", descricaoConta: "", base: "", nTerceiro: "", terceiros: "", descMovimento: "", nota: "", itensFx: "" }; }
+    function atualizarSelectDiarios() { const select = document.getElementById('selectDiario'); if(select) select.innerHTML = db.diarios.map(d => `<option value="${d.id}">${d.codigo} - ${d.nome}</option>`).join(''); }
+    
+    function atualizarPreview() {
+        const msgDiv = document.getElementById('msgPreviewLote');
+        if(!msgDiv) return;
+        let somaDeb = 0, somaCred = 0;
+        linhasForm.forEach(l => { if(l.tipo === 'D') somaDeb += l.valor; else somaCred += l.valor; });
+        const diff = somaDeb - somaCred;
+        if (linhasForm.length === 0 || linhasForm.every(l => l.valor === 0)) msgDiv.innerHTML = '';
+        else if (Math.abs(diff) < 0.001) {
+            msgDiv.innerHTML = '<i class="fas fa-check-circle"></i> Soma Débitos = Soma Créditos. Pronto para lançar!';
+            msgDiv.style.color = '#15803d';
+        } else {
+            msgDiv.innerHTML = `<i class="fas fa-exclamation-triangle"></i> Diferença: ${formatMoney(diff)}. Ajuste as linhas.`;
+            msgDiv.style.color = '#b91c1c';
+        }
+    }
+
+    function renderizarFormularioDinamico() {
+        const tbody = document.getElementById('corpoLinhasForm');
+        if(!tbody) return;
+        if (linhasForm.length === 0) linhasForm.push(criarLinhaPadrao());
+        tbody.innerHTML = '';
+        linhasForm.forEach((linha, idx) => {
+            const row = tbody.insertRow();
+            const tdConta = row.insertCell(0);
+            const selectConta = document.createElement('select'); selectConta.style.width = '100%';
+            selectConta.innerHTML = '<option value="">Selecione</option>' + db.planoContas.map(c => `<option value="${c.nome}" ${linha.conta === c.nome ? 'selected' : ''}>${c.codigo} - ${c.nome}</option>`).join('');
+            selectConta.onchange = (e) => { linhasForm[idx].conta = e.target.value; atualizarPreview(); };
+            tdConta.appendChild(selectConta);
+            const tdValor = row.insertCell(1); tdValor.className = 'number-cell';
+            const inputValor = document.createElement('input'); inputValor.type = 'text'; inputValor.style.textAlign = 'right'; inputValor.value = linha.valor ? formatMoney(linha.valor) : '';
+            inputValor.onblur = (e) => { let v = parseMoney(e.target.value); linhasForm[idx].valor = v; e.target.value = formatMoney(v); atualizarPreview(); };
+            inputValor.onkeypress = (e) => { if(e.key === 'Enter') inputValor.blur(); };
+            tdValor.appendChild(inputValor);
+            const tdDC = row.insertCell(2);
+            const selectDC = document.createElement('select');
+            selectDC.innerHTML = '<option value="D">DÉBITO</option><option value="C">CRÉDITO</option>';
+            selectDC.value = linha.tipo;
+            selectDC.onchange = (e) => { linhasForm[idx].tipo = e.target.value; atualizarPreview(); };
+            tdDC.appendChild(selectDC);
+            const tdDesc = row.insertCell(3);
+            const inputDesc = document.createElement('input'); inputDesc.value = linha.descricaoConta; inputDesc.style.width = '100%';
+            inputDesc.onchange = (e) => { linhasForm[idx].descricaoConta = e.target.value; };
+            tdDesc.appendChild(inputDesc);
+            const tdBase = row.insertCell(4);
+            const inputBase = document.createElement('input'); inputBase.value = linha.base; inputBase.style.width = '100%';
+            inputBase.onchange = (e) => { linhasForm[idx].base = e.target.value; };
+            tdBase.appendChild(inputBase);
+            const tdNT = row.insertCell(5);
+            const selectTerc = document.createElement('select'); selectTerc.style.width = '100%';
+            selectTerc.innerHTML = '<option value="">Selecione</option>' + db.terceiros.map(t => `<option value="${t.cpf}" ${linha.nTerceiro === t.cpf ? 'selected' : ''}>${t.cpf} - ${t.nome}</option>`).join('');
+            selectTerc.onchange = (e) => { 
+                linhasForm[idx].nTerceiro = e.target.value; 
+                const terc = db.terceiros.find(t => t.cpf === e.target.value); 
+                linhasForm[idx].terceiros = terc ? terc.nome : "";
+                document.getElementById(`terceiros_input_${idx}`) && (document.getElementById(`terceiros_input_${idx}`).value = linhasForm[idx].terceiros);
+                atualizarPreview(); 
+            };
+            tdNT.appendChild(selectTerc);
+            const tdTerc = row.insertCell(6);
+            const inputTerc = document.createElement('input'); inputTerc.id = `terceiros_input_${idx}`; inputTerc.value = linha.terceiros; inputTerc.style.width = '100%';
+            inputTerc.onchange = (e) => { linhasForm[idx].terceiros = e.target.value; };
+            tdTerc.appendChild(inputTerc);
+            const tdMov = row.insertCell(7);
+            const inputMov = document.createElement('input'); inputMov.value = linha.descMovimento; inputMov.style.width = '100%';
+            inputMov.onchange = (e) => { linhasForm[idx].descMovimento = e.target.value; };
+            tdMov.appendChild(inputMov);
+            const tdNota = row.insertCell(8);
+            const inputNota = document.createElement('input'); inputNota.value = linha.nota; inputNota.style.width = '100%';
+            inputNota.onchange = (e) => { linhasForm[idx].nota = e.target.value; };
+            tdNota.appendChild(inputNota);
+            const tdItens = row.insertCell(9);
+            const inputItens = document.createElement('input'); inputItens.value = linha.itensFx; inputItens.style.width = '100%';
+            inputItens.onchange = (e) => { linhasForm[idx].itensFx = e.target.value; };
+            tdItens.appendChild(inputItens);
+            const tdAcao = row.insertCell(10);
+            if (linhasForm.length > 1) {
+                const btnRemove = document.createElement('button'); btnRemove.innerHTML = '<i class="fas fa-trash"></i>'; btnRemove.className = 'btn-remove-row';
+                btnRemove.onclick = () => { linhasForm.splice(idx, 1); renderizarFormularioDinamico(); atualizarPreview(); };
+                tdAcao.appendChild(btnRemove);
+            } else tdAcao.innerHTML = '—';
+        });
+        atualizarPreview();
+    }
+
+    function lancarLote() {
+        const diarioSelect = document.getElementById('selectDiario');
+        const diarioNome = diarioSelect.options[diarioSelect.selectedIndex]?.text || "GERAL";
+        const cabecalho = {
+            diario: diarioNome,
+            data: document.getElementById('inputData').value,
+            referencia: document.getElementById('inputReferencia').value,
+            periodo: document.getElementById('inputPeriodo').value,
+            ano: document.getElementById('inputAno').value
+        };
+        let somaDeb = 0, somaCred = 0;
+        linhasForm.forEach(l => { if(l.tipo === 'D') somaDeb += l.valor; else somaCred += l.valor; });
+        if (Math.abs(somaDeb - somaCred) > 0.001) { alert("Débitos não igualam Créditos!"); return; }
+        if (linhasForm.filter(l => l.conta.trim() === "").length > 0) { alert("Preencha todas as contas."); return; }
+        if (linhasForm.every(l => l.valor === 0)) { alert("Adicione valores."); return; }
+        for (let linha of linhasForm) {
+            if (linha.valor === 0) continue;
+            db.partidas.push({
+                id: db.nextId++, ...cabecalho, valor: linha.valor, tipo: linha.tipo, conta: linha.conta,
+                descricaoConta: linha.descricaoConta, base: linha.base, nTerceiro: linha.nTerceiro,
+                terceiros: linha.terceiros || obterNomeTerceiro(linha.nTerceiro), descMovimento: linha.descMovimento, nota: linha.nota, itensFx: linha.itensFx
+            });
+        }
+        linhasForm = [criarLinhaPadrao()];
+        salvarDB();
+        renderizarFormularioDinamico();
+        atualizarSaldosGlobais();
+        renderTabelaRegistros();
+        alert("Lote lançado com sucesso!");
+    }
+
+    function atualizarSaldosGlobais() {
+        let somaDeb = 0, somaCred = 0;
+        db.partidas.forEach(p => { if(p.tipo === 'D') somaDeb += p.valor; else somaCred += p.valor; });
+        const diff = somaDeb - somaCred;
+        const isEquilibrado = Math.abs(diff) < 0.001;
+        const topBadge = document.getElementById('equilibriumTop');
+        const sideStatus = document.getElementById('sidebarStatus');
+        if(db.partidas.length === 0){
+            topBadge.innerHTML = '<i class="fas fa-info-circle"></i> Sem lançamentos';
+            sideStatus.innerHTML = '<i class="fas fa-database"></i> Nenhum dado';
+        } else if(isEquilibrado){
+            topBadge.innerHTML = '<i class="fas fa-check-circle"></i> Débito = Crédito';
+            sideStatus.innerHTML = '<i class="fas fa-check"></i> Equilibrado';
+        } else {
+            topBadge.innerHTML = '<i class="fas fa-times-circle"></i> Inconsistência';
+            sideStatus.innerHTML = '<i class="fas fa-exclamation"></i> Desequilibrado';
+        }
+        const totalDeb = document.getElementById('totalDebitos');
+        const totalCred = document.getElementById('totalCreditos');
+        const diffEl = document.getElementById('diferencaContabil');
+        if(totalDeb) totalDeb.innerText = formatMoney(somaDeb);
+        if(totalCred) totalCred.innerText = formatMoney(somaCred);
+        if(diffEl) diffEl.innerText = formatMoney(diff);
+    }
+
+    function applyFilters() {
+        const filters = {};
+        document.querySelectorAll('.filter-input').forEach(input => {
+            const column = input.getAttribute('data-column');
+            filters[column] = input.value.toLowerCase();
+        });
+        partidasFiltradas = db.partidas.filter(p => {
+            for(let [col, val] of Object.entries(filters)) {
+                if(!val) continue;
+                let cellValue = '';
+                if(col === 'valor') cellValue = formatMoney(p[col] || 0);
+                else if(col === 'tipo') cellValue = p[col] === 'D' ? 'DÉBITO' : 'CRÉDITO';
+                else cellValue = String(p[col] || '').toLowerCase();
+                if(!cellValue.includes(val)) return false;
+            }
+            return true;
+        });
+        renderTabelaRegistros();
+    }
+
+    function renderTabelaRegistros() {
+        const tbody = document.getElementById('corpoLancamentos');
+        if(!tbody) return;
+        const dataToShow = partidasFiltradas.length > 0 ? partidasFiltradas : db.partidas;
+        if(dataToShow.length === 0){ tbody.innerHTML = '<tr><td colspan="15" style="text-align:center;">Nenhuma partida encontrada</td></tr>'; return; }
+        tbody.innerHTML = '';
+        dataToShow.slice().reverse().forEach(p => {
+            const row = tbody.insertRow();
+            row.insertCell(0).innerText = p.data || '';
+            row.insertCell(1).innerText = p.referencia || '';
+            row.insertCell(2).innerText = p.periodo || '';
+            row.insertCell(3).innerText = p.ano || '';
+            row.insertCell(4).innerText = p.diario || '';
+            const tdValor = row.insertCell(5); tdValor.className = 'number-cell'; tdValor.innerText = formatMoney(p.valor);
+            const tdDC = row.insertCell(6); const badge = document.createElement('span'); badge.className = p.tipo === 'D' ? 'badge-d' : 'badge-c'; badge.innerText = p.tipo === 'D' ? 'DÉBITO' : 'CRÉDITO'; tdDC.appendChild(badge);
+            row.insertCell(7).innerText = p.conta || '';
+            row.insertCell(8).innerText = p.descricaoConta || '';
+            row.insertCell(9).innerText = p.base || '';
+            row.insertCell(10).innerText = p.nTerceiro || '';
+            row.insertCell(11).innerText = p.terceiros || obterNomeTerceiro(p.nTerceiro);
+            row.insertCell(12).innerText = p.descMovimento || '';
+            row.insertCell(13).innerText = p.nota || '';
+            row.insertCell(14).innerText = p.itensFx || '';
+            const btnDel = document.createElement('button'); btnDel.innerHTML = '<i class="fas fa-trash"></i>'; btnDel.className = 'delete-btn'; btnDel.onclick = () => { db.partidas = db.partidas.filter(x => x.id !== p.id); salvarDB(); atualizarSaldosGlobais(); applyFilters(); if(document.getElementById('balanceteBody')) renderBalancete(); };
+            row.insertCell(15).appendChild(btnDel);
+        });
+    }
+
+    function renderBalancete() {
+        const tbody = document.getElementById('balanceteBody');
+        if(!tbody) return;
+        const balancete = {};
+        db.partidas.forEach(p => { if(!balancete[p.conta]) balancete[p.conta]={debito:0,credito:0}; if(p.tipo==='D') balancete[p.conta].debito+=p.valor; else balancete[p.conta].credito+=p.valor; });
+        tbody.innerHTML = Object.entries(balancete).map(([conta,vals]) => `<tr><td>${conta}</td><td class="number-cell">${formatMoney(vals.debito)}</td><td class="number-cell">${formatMoney(vals.credito)}</td><td class="number-cell">${formatMoney(vals.debito-vals.credito)}</td><td>${vals.debito === vals.credito ? 'Zerada' : (vals.debito > vals.credito ? 'Devedora' : 'Credora')}</td>`).join('');
+        if(Object.keys(balancete).length === 0) tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Nenhum lançamento</td></tr>';
+    }
+
+    function exportToExcel(data, filename, headers) { const ws = XLSX.utils.aoa_to_sheet([headers, ...data]); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Dados"); XLSX.writeFile(wb, filename); }
+    function importFromExcel(file, callback) { const reader = new FileReader(); reader.onload = function(e) { const data = new Uint8Array(e.target.result); const workbook = XLSX.read(data, { type: 'array' }); const sheet = workbook.Sheets[workbook.SheetNames[0]]; const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 }); if(rows.length < 2) { alert("Arquivo vazio"); return; } callback(rows); }; reader.readAsArrayBuffer(file); }
+
+    function importarCargaMassa(file) {
+        importFromExcel(file, (rows) => {
+            const headers = rows[0];
+            const findIdx = (keywords) => headers.findIndex(h => h && keywords.some(k => h.toString().toLowerCase().includes(k)));
+            const idxData = findIdx(["data", "date"]);
+            const idxRef = findIdx(["referência", "referencia", "ref"]);
+            const idxPeriodo = findIdx(["período", "periodo"]);
+            const idxAno = findIdx(["ano"]);
+            const idxDiario = findIdx(["diário", "diario"]);
+            const idxConta = findIdx(["conta"]);
+            const idxValor = findIdx(["valor"]);
+            const idxTipo = findIdx(["tipo", "dc"]);
+            const idxDesc = findIdx(["descrição", "descricao"]);
+            const idxBase = findIdx(["base"]);
+            const idxNTerc = findIdx(["terceiro", "nº"]);
+            const idxTerc = findIdx(["terceiros"]);
+            const idxMov = findIdx(["movimento", "descrição movimento"]);
+            const idxNota = findIdx(["nota"]);
+            const idxItens = findIdx(["itens", "fx"]);
+            
+            if(idxConta === -1 || idxValor === -1) { alert("Colunas obrigatórias: Conta e Valor não encontradas"); return; }
+            const novas = [];
+            for(let i=1;i<rows.length;i++) {
+                const r = rows[i];
+                if(!r[idxConta]) continue;
+                let valor = parseMoney(r[idxValor]);
+                if(isNaN(valor)) continue;
+                let tipo = 'D';
+                if(idxTipo !== -1 && r[idxTipo]) tipo = r[idxTipo].toString().toUpperCase().startsWith('C') ? 'C' : 'D';
+                const nTerceiro = idxNTerc !== -1 && r[idxNTerc] ? r[idxNTerc].toString() : "";
+                novas.push({
+                    data: idxData !== -1 && r[idxData] ? r[idxData] : new Date().toISOString().slice(0,10),
+                    referencia: idxRef !== -1 && r[idxRef] ? r[idxRef].toString() : "IMPORTADO",
+                    periodo: idxPeriodo !== -1 && r[idxPeriodo] ? r[idxPeriodo].toString() : "",
+                    ano: idxAno !== -1 && r[idxAno] ? r[idxAno].toString() : "",
+                    diario: idxDiario !== -1 && r[idxDiario] ? r[idxDiario].toString() : "DIÁRIO GERAL",
+                    conta: r[idxConta].toString(),
+                    valor: valor,
+                    tipo: tipo,
+                    descricaoConta: idxDesc !== -1 && r[idxDesc] ? r[idxDesc].toString() : "",
+                    base: idxBase !== -1 && r[idxBase] ? r[idxBase].toString() : "",
+                    nTerceiro: nTerceiro,
+                    terceiros: obterNomeTerceiro(nTerceiro),
+                    descMovimento: idxMov !== -1 && r[idxMov] ? r[idxMov].toString() : "",
+                    nota: idxNota !== -1 && r[idxNota] ? r[idxNota].toString() : "",
+                    itensFx: idxItens !== -1 && r[idxItens] ? r[idxItens].toString() : ""
+                });
+            }
+            if(novas.length === 0) { alert("Nenhuma linha válida encontrada"); return; }
+            let somaD=0, somaC=0;
+            novas.forEach(l=>{ if(l.tipo==='D') somaD+=l.valor; else somaC+=l.valor; });
+            if(Math.abs(somaD-somaC)>0.001) { alert(`Lote desequilibrado! Débitos:${formatMoney(somaD)} Créditos:${formatMoney(somaC)}`); return; }
+            for(let linha of novas) db.partidas.push({ id: db.nextId++, ...linha });
+            salvarDB();
+            atualizarSaldosGlobais();
+            applyFilters();
+            if(document.getElementById('balanceteBody')) renderBalancete();
+            alert(`${novas.length} linhas importadas com sucesso!`);
+        });
+    }
+
+    function showArea(area) {
+        const container = document.getElementById('contentArea');
+        if(area === 'lancamentos') {
+            container.innerHTML = `
+                <div class="panel">
+                    <div class="panel-header"><div style="display:flex; gap:8px; flex-wrap:wrap;"><select id="selectDiario" style="padding:6px 12px; border-radius:20px;"></select><input type="date" id="inputData" value="${new Date().toISOString().slice(0,10)}" style="padding:6px 12px; border-radius:20px;"><input type="text" id="inputReferencia" placeholder="Referência" value="DOC-001" style="padding:6px 12px; border-radius:20px;"><input type="text" id="inputPeriodo" placeholder="Período" value="ABR/2026" style="padding:6px 12px; border-radius:20px;"><input type="text" id="inputAno" placeholder="Ano" value="2026" style="padding:6px 12px; border-radius:20px;"></div><button id="btnAdicionarLinha" class="btn-secondary"><i class="fas fa-plus"></i> Adicionar Linha</button></div>
+                    <div class="table-wrapper" style="max-height: 280px;"><table class="linhas-table"><thead><tr><th>Conta</th><th>Valor</th><th>D/C</th><th>Descrição Conta</th><th>Base</th><th>Nº Terceiro</th><th>Terceiros</th><th>Descrição Mov.</th><th>Nota</th><th>Itens Fx</th><th></th></tr></thead><tbody id="corpoLinhasForm"></tbody></table></div>
+                    <div class="form-row"><button id="btnLancarLote" class="btn-primary"><i class="fas fa-save"></i> Lançar Lote (D=C)</button></div>
+                    <div id="msgPreviewLote" class="warning-message"></div>
+                </div>
+                <div class="panel">
+                    <div class="panel-header"><span><i class="fas fa-list-ul"></i> Partidas Lançadas</span><div class="excel-buttons"><button id="exportLancamentos" class="btn-excel"><i class="fas fa-download"></i> Exportar Excel</button><button id="resetLancamentos" class="btn-secondary"><i class="fas fa-trash-alt"></i> Limpar Todos</button></div></div>
+                    <div class="table-wrapper" style="max-height: 350px;"><table class="data-table" id="lancamentosTable"><thead>${['Data','Referência','Período','Ano','Diário','Valor','D/C','Conta','Descrição','Base','Nº Terceiro','Terceiros','Descrição Mov.','Nota','Itens Fx','Ações'].map((h,i) => `<th>${h}<div><input type="text" class="filter-input" data-column="${['data','referencia','periodo','ano','diario','valor','tipo','conta','descricaoConta','base','nTerceiro','terceiros','descMovimento','nota','itensFx'][i] || ''}" placeholder="Filtrar..." style="margin-top:5px;"></div></th>`).join('')}</thead><tbody id="corpoLancamentos"></tbody></table></div>
+                    <div class="footer-totals"><span><i class="fas fa-arrow-down"></i> Débitos: <strong id="totalDebitos" class="number">0,00</strong></span><span><i class="fas fa-arrow-up"></i> Créditos: <strong id="totalCreditos" class="number">0,00</strong></span><span><i class="fas fa-balance-scale"></i> Diferença: <strong id="diferencaContabil" class="number">0,00</strong></span></div>
+                </div>`;
+            atualizarSelectDiarios();
+            renderizarFormularioDinamico();
+            atualizarSaldosGlobais();
+            applyFilters();
+            document.querySelectorAll('.filter-input').forEach(input => input.addEventListener('keyup', applyFilters));
+            document.getElementById('btnAdicionarLinha').onclick = () => { linhasForm.push(criarLinhaPadrao()); renderizarFormularioDinamico(); };
+            document.getElementById('btnLancarLote').onclick = lancarLote;
+            document.getElementById('resetLancamentos').onclick = () => { if(confirm("Apagar todos os lançamentos?")){ db.partidas = []; salvarDB(); atualizarSaldosGlobais(); applyFilters(); } };
+            document.getElementById('exportLancamentos').onclick = () => { const data = db.partidas.map(p => [p.data, p.referencia, p.periodo, p.ano, p.diario, formatMoney(p.valor), p.tipo, p.conta, p.descricaoConta, p.base, p.nTerceiro, p.terceiros, p.descMovimento, p.nota, p.itensFx]); exportToExcel(data, "lancamentos.xlsx", ["Data","Referência","Período","Ano","Diário","Valor","D/C","Conta","Descrição Conta","Base","Nº Terceiro","Terceiros","Descrição Movimento","Nota","Itens Fx"]); };
+        }
+        else if(area === 'carga') {
+            container.innerHTML = `<div class="panel"><div class="panel-header"><h3><i class="fas fa-file-excel"></i> Carga em Massa</h3><button id="downloadTemplate" class="btn-excel"><i class="fas fa-download"></i> Template</button></div><div style="padding:24px"><input type="file" id="fileCarga" accept=".xlsx,.xls"/><br><br><button id="btnImportarCarga" class="btn-primary"><i class="fas fa-upload"></i> Importar</button><p style="margin-top:16px;font-size:0.7rem;">Template: Data, Referência, Período, Ano, Diário, Conta, Valor, Tipo(D/C), Descrição Conta, Base, Nº Terceiro, Terceiros, Descrição Movimento, Nota, Itens Fx</p></div></div><div class="panel"><div class="panel-header"><span>Últimos Lançamentos</span></div><div class="table-wrapper"><table class="data-table"><thead><tr><th>Data</th><th>Referência</th><th>Conta</th><th class="number-cell">Valor</th><th>D/C</th></tr></thead><tbody id="previewLancamentos"></tbody></table></div></div>`;
+            document.getElementById('downloadTemplate').onclick = () => { const headers = ["Data","Referência","Período","Ano","Diário","Conta","Valor","Tipo(D/C)","Descrição Conta","Base","Nº Terceiro","Terceiros","Descrição Movimento","Nota","Itens Fx"]; exportToExcel([["2026-04-09","DOC001","ABR/2026","2026","Diário Geral","Caixa","1000","D","Entrada","Base","123","Cliente","Venda","Nota","Item"]], "template_completo.xlsx", headers); };
+            document.getElementById('btnImportarCarga').onclick = () => { const file = document.getElementById('fileCarga').files[0]; if(file) importarCargaMassa(file); else alert("Selecione um arquivo"); };
+            const previewBody = document.getElementById('previewLancamentos');
+            previewBody.innerHTML = db.partidas.slice().reverse().slice(0,20).map(p => `<tr><td>${p.data||''}</td><td>${p.referencia||''}</td><td>${p.conta||''}<td><td class="number-cell">${formatMoney(p.valor)}</td><td><span class="${p.tipo==='D'?'badge-d':'badge-c'}">${p.tipo==='D'?'DÉBITO':'CRÉDITO'}</span></td></tr>`).join('');
+        }
+        else if(area === 'balancete') {
+            container.innerHTML = `<div class="panel"><div class="panel-header"><h3><i class="fas fa-chart-pie"></i> Balancete</h3><button id="exportBalancete" class="btn-excel"><i class="fas fa-download"></i> Exportar</button></div><div class="table-wrapper"><table class="data-table"><thead><tr><th>Conta</th><th class="number-cell">Débitos</th><th class="number-cell">Créditos</th><th class="number-cell">Saldo</th><th>Situação</th></tr></thead><tbody id="balanceteBody"></tbody></table></div></div>`;
+            renderBalancete();
+            document.getElementById('exportBalancete').onclick = () => { const bal = {}; db.partidas.forEach(p => { if(!bal[p.conta]) bal[p.conta]={debito:0,credito:0}; if(p.tipo==='D') bal[p.conta].debito+=p.valor; else bal[p.conta].credito+=p.valor; }); const data = Object.entries(bal).map(([c,v]) => [c, formatMoney(v.debito), formatMoney(v.credito), formatMoney(v.debito-v.credito)]); exportToExcel(data, "balancete.xlsx", ["Conta","Débitos","Créditos","Saldo"]); };
+        }
+        else if(area === 'backup') {
+            container.innerHTML = `<div class="panel"><div class="panel-header"><h3><i class="fas fa-database"></i> Backup</h3></div><div style="padding:24px; display:flex; flex-direction:column; gap:16px;"><button id="btnBackup" class="btn-primary"><i class="fas fa-download"></i> Backup JSON</button><button id="btnRestore" class="btn-secondary"><i class="fas fa-upload"></i> Restaurar</button><input type="file" id="restoreFile" style="display:none" accept=".json"/><button id="btnResetDB" class="btn-danger"><i class="fas fa-trash-alt"></i> Apagar Banco</button></div></div>`;
+            document.getElementById('btnBackup').onclick = backupDB;
+            document.getElementById('btnRestore').onclick = () => document.getElementById('restoreFile').click();
+            document.getElementById('restoreFile').onchange = (e) => { if(e.target.files[0]) restoreDB(e.target.files[0]); };
+            document.getElementById('btnResetDB').onclick = resetarDB;
+        }
+        else {
+            if(area === 'diarios') renderCadastroSimples(area, db.diarios, ["Código","Nome","Descrição"], (item) => [item.codigo, item.nome, item.descricao], (vals) => { db.diarios.push({ id: db.nextDiarioId++, codigo:vals[0], nome:vals[1], descricao:vals[2] || "" }); salvarDB(); atualizarSelectDiarios(); });
+            else if(area === 'planocontas') renderCadastroSimples(area, db.planoContas, ["Código","Conta","Descrição"], (item) => [item.codigo, item.nome, item.descricao], (vals) => { db.planoContas.push({ id: db.nextContaId++, codigo:vals[0], nome:vals[1], descricao:vals[2] || "" }); salvarDB(); renderizarFormularioDinamico(); });
+            else if(area === 'terceiros') renderCadastroSimples(area, db.terceiros, ["CPF/CNPJ","Nome"], (item) => [item.cpf, item.nome], (vals) => { db.terceiros.push({ id: db.nextTerceiroId++, cpf:vals[0], nome:vals[1] || "" }); salvarDB(); renderizarFormularioDinamico(); });
+        }
+        document.querySelectorAll('.tree-child').forEach(el => el.classList.remove('active'));
+        document.querySelector(`.tree-child[data-area="${area}"]`)?.classList.add('active');
+        atualizarSaldosGlobais();
+    }
+
+    function renderCadastroSimples(area, data, headers, mapFunc, addFunc) {
+        const container = document.getElementById('contentArea');
+        container.innerHTML = `<div class="panel"><div class="panel-header"><h3>${area}</h3><div><button id="exportBtn" class="btn-excel"><i class="fas fa-download"></i> Exportar</button><button id="importBtn" class="btn-excel"><i class="fas fa-upload"></i> Importar</button><button id="addBtn" class="btn-primary"><i class="fas fa-plus"></i> Novo</button></div></div><div class="table-wrapper"><table class="data-table"><thead><tr>${headers.map(h => `<th>${h}</th>`).join('')}<th>Ações</th></tr></thead><tbody id="listaDados"></tbody></table></div><input type="file" id="fileImport" style="display:none"/></div>`;
+        const tbody = document.getElementById('listaDados');
+        const render = () => { tbody.innerHTML = data.map((item, idx) => `<tr>${mapFunc(item).map(v => `<td>${v}</td>`).join('')}<td><button class="delete-btn" onclick="removerItem('${area}', ${item.id})"><i class="fas fa-trash"></i></button></td></tr>`).join(''); };
+        render();
+        window.removerItem = (areaName, id) => { if(areaName === 'diarios') db.diarios = db.diarios.filter(i => i.id !== id); else if(areaName === 'planocontas') db.planoContas = db.planoContas.filter(i => i.id !== id); else db.terceiros = db.terceiros.filter(i => i.id !== id); salvarDB(); render(); if(areaName !== 'terceiros') atualizarSelectDiarios(); if(areaName === 'planocontas') renderizarFormularioDinamico(); };
+        document.getElementById('exportBtn').onclick = () => { const exportData = data.map(mapFunc); exportToExcel(exportData, `${area}.xlsx`, headers); };
+        document.getElementById('importBtn').onclick = () => document.getElementById('fileImport').click();
+        document.getElementById('addBtn').onclick = () => { const values = headers.map(h => prompt(`Digite ${h}:`)); if(values[0]) { addFunc(values); render(); if(area !== 'terceiros') atualizarSelectDiarios(); if(area === 'planocontas') renderizarFormularioDinamico(); } };
+        document.getElementById('fileImport').onchange = (e) => { importFromExcel(e.target.files[0], (rows) => { for(let i=1;i<rows.length;i++) { if(rows[i][0]) addFunc(rows[i]); } render(); if(area !== 'terceiros') atualizarSelectDiarios(); if(area === 'planocontas') renderizarFormularioDinamico(); }); };
+    }
+
+    function toggleTree(header) { header.nextElementSibling.classList.toggle('open'); }
+    window.toggleTree = toggleTree;
+    carregarDB();
+    document.querySelectorAll('.tree-child').forEach(el => el.addEventListener('click', () => showArea(el.dataset.area)));
+    showArea('lancamentos');
+</script>
+</body>
+</html>
